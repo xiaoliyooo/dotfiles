@@ -14,6 +14,8 @@ myWatcher = hs.pathwatcher.new(os.getenv("HOME") .. "/.hammerspoon/", reloadConf
 hs.alert.show("Config reloaded")
 -- reload end
 
+require("hs.ipc")
+
 local timeAlert = require("modules.time_alert")
 timeAlert.bindHotkeys()
 
@@ -23,3 +25,5 @@ reminder.start()
 local imSwitcher = require("modules.im_switcher")
 imSwitcher.bindHotkeys()
 imSwitcher.start()
+
+neruBorder = require("modules.neru_border")

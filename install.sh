@@ -290,6 +290,8 @@ install_app_if_missing() {
 
     if [ "$cask_name" = "keystats" ]; then
       install_tap_if_missing "debugtheworldbot/keystats"
+    elif [ "$cask_name" = "y3owk1n/tap/neru" ]; then
+      install_tap_if_missing "y3owk1n/tap"
     fi
 
     brew install --cask "$cask_name"
@@ -463,7 +465,7 @@ install_app_if_missing "Tencent Lemon" "tencent-lemon"
 install_app_if_missing "AltTab" "alt-tab"
 install_app_if_missing "KeyStats" "keystats"
 install_app_if_missing "Doubao" "doubao"
-install_app_if_missing "Homerow" "homerow"
+install_app_if_missing "Neru" "y3owk1n/tap/neru"
 install_app_if_missing "Espanso" "espanso"
 
 clone_apps_repo
@@ -501,6 +503,7 @@ link_dir "bat"
 link_dir "btop"
 link_dir "karabiner"
 link_dir "pyroclear"
+link_dir "neru"
 
 setup_espanso
 

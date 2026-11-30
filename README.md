@@ -139,6 +139,7 @@ export PATH="$HOME/.local/bin:$PATH"
 - `~/.config/yazi/*` → `yazi/*`
 - `~/.config/atuin/config.toml` → `atuin/config.toml`（Atuin ≥ 18.23 使用官方 daemon 自动启动）
 - `~/.config/pyroclear` → `pyroclear/`
+- `~/.config/neru` → `neru/`
 - `~/.lesskey` → `less/.lesskey`
 - `~/.bunfig.toml` → `bun/.bunfig.toml`
 
@@ -231,7 +232,7 @@ export PATH="$HOME/.local/bin:$PATH"
 | **visual-studio-code** | VS Code 编辑器                     |
 | **keystats**           | macOS 菜单栏键盘鼠标使用统计工具   |
 | **doubao**             | 豆包 AI 助手                       |
-| **homerow**            | 键盘驱动的全局点击与滚动控制工具   |
+| **neru**               | 键盘驱动的全局网格与元素点击工具   |
 | **Espanso**            | 文本扩展器   |
 
 ### Dmg App
