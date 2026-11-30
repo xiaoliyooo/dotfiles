@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Signature</key>
+	<data>WpqhbA4Ia98xFdFsp3Qq93wiEifkfSDyg869uajRCV8c7UR5QKjeUuxJsf6Va8kgFWdPmtcCBBlojkrEb0UfaS/+0/Ji8BsbP+HPJ3NGwlbOfKnrhRTbklQoAhdece+N2dmYS9e08t5ERC0+xsifRlvyKashOHckM1q/bwve7CU=</data>
+	<key>SignatureV2</key>
+	<data>qexan3kDUhkoFdHDVVrnBfYD5rYO/v5YtSp94eqg+zM3DCAtjNzAUi+qMBlAqHgBAfn1es5mXjWiKNtgCzPrBQ==</data>
+	<key>Metadata</key>
+	<dict>
+		<key>identifier</key>
+		<string>com.pilotmoon.popclip.extension.google-translate</string>
+		<key>shortcode</key>
+		<string>d38ynn</string>
+		<key>version</key>
+		<string>100</string>
+	</dict>
+</dict>
+</plist>

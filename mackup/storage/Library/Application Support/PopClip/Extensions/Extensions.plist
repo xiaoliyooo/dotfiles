@@ -38,11 +38,11 @@
 			<key>Enabled</key>
 			<true/>
 			<key>Extension Identifier</key>
-			<string>autoid.bugfix-dispatch.popclipext</string>
+			<string>com.pilotmoon.popclip.extension.google-translate</string>
 			<key>Extension Name</key>
-			<string>Bugfix Dispatch</string>
+			<string>Google Translate</string>
 			<key>Package Name</key>
-			<string>Bugfix-Dispatch.popclipext</string>
+			<string>@d38ynn.com.pilotmoon.popclip.extension.google-translate.popclipext</string>
 		</dict>
 	</array>
 	<key>Version</key>
