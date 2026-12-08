@@ -8,7 +8,9 @@ local KOREAN_PREFIX = "com.apple.inputmethod.Korean"
 local MACISM_TEMPORARY_WINDOW_BUNDLE_ID = "laishulu.macism.TemporaryWindow"
 -- 输入框失焦即关闭，不能用 macism 临时窗口
 local FINDER_BUNDLE_ID = "com.apple.finder"
+local KITTY_BUNDLE_ID = "net.kovidgoyal.kitty"
 local FLOATING_INPUT_BUNDLE_IDS = { "com.runningwithcrayons.Alfred", "com.apple.Spotlight" }
+local KITTY_CONTEXT_SCRIPT = hs.configdir .. "/scripts/kitty_im_context.py"
 
 local IM_NAMES = {
 	[ABC] = "ABC",
@@ -19,16 +21,20 @@ local function imName(id)
 	return IM_NAMES[id] or "한국어"
 end
 
-local macismOutput, macismFound = hs.execute("command -v macism", true)
-local macismPath = macismOutput:match("([^\r\n]+)%s*$")
-assert(macismFound and macismPath, "macism not found in PATH")
+local function resolveCommand(name)
+	local out, ok = hs.execute("command -v " .. name, true)
+	return ok and out:match("([^\r\n]+)%s*$") or nil
+end
+
+local macismPath = assert(resolveCommand("macism"), "macism not found in PATH")
+local python3Path = resolveCommand("python3")
 
 local appToIM = {
 	-- ABC
 	["com.microsoft.VSCode"] = ABC, -- Visual Studio Code
 	["com.google.antigravity"] = ABC, -- Antigravity
 	["com.googlecode.iterm2"] = ABC, -- iTerm
-	["net.kovidgoyal.kitty"] = ABC, -- kitty
+	["net.kovidgoyal.kitty"] = ABC, -- kitty（聚焦在 Agent 对话框时自动切微信输入法）
 	["com.apple.finder"] = ABC, -- 访达
 	["com.jinghaoshe.qspace.pro"] = ABC, -- QSpace Pro
 	-- 微信输入法
@@ -56,6 +62,7 @@ local function isFrontmost(bundleID)
 end
 
 local activeTask
+local activeDetectTask
 local switchRequest = 0
 local ignoredActivationBundleID
 local ignoredActivationTimer
@@ -78,9 +85,17 @@ local function ignoreNextActivation(bundleID)
 	ignoredActivationTimer = hs.timer.doAfter(1, clearIgnoredActivation)
 end
 
+local function cancelDetect()
+	if activeDetectTask then
+		activeDetectTask:terminate()
+		activeDetectTask = nil
+	end
+end
+
 local function cancelSwitch()
 	invalidateSwitch()
 	clearIgnoredActivation()
+	cancelDetect()
 
 	if activeTask then
 		activeTask:terminate()
@@ -161,17 +176,59 @@ local function switchWithIndicator(target, app)
 	switchTo(target, bundleID)
 end
 
+-- kitty 内根据当前聚焦的终端上下文动态选择输入法：
+-- 聚焦在 Agent CLI（agy/opencode/claude/codex）时切微信输入法，否则切 ABC。
+local function switchForKitty(app)
+	local fallback = appToIM[KITTY_BUNDLE_ID]
+	local pid = app:pid()
+	if not (python3Path and pid and hs.fs.attributes(KITTY_CONTEXT_SCRIPT)) then
+		switchTo(fallback, KITTY_BUNDLE_ID)
+		return
+	end
+
+	cancelSwitch()
+	local request = switchRequest
+	local kittenPath = (app:path() or "/Applications/kitty.app") .. "/Contents/MacOS/kitten"
+
+	local task
+	task = hs.task.new(python3Path, function(exitCode, stdout)
+		if activeDetectTask == task then
+			activeDetectTask = nil
+		end
+		if request ~= switchRequest or not isFrontmost(KITTY_BUNDLE_ID) then
+			return
+		end
+		local result = (stdout or ""):match("^%s*(.-)%s*$")
+		local target = (exitCode == 0 and result:sub(1, 6) == "agent:") and PINYIN or fallback
+		if hs.keycodes.currentSourceID() ~= target then
+			runMacism(target, KITTY_BUNDLE_ID, request, true)
+		end
+	end, { KITTY_CONTEXT_SCRIPT, tostring(pid), kittenPath })
+
+	activeDetectTask = task
+	if not (task and task:start()) then
+		activeDetectTask = nil
+		switchTo(fallback, KITTY_BUNDLE_ID)
+	end
+end
+
 local function switchIfNeeded(app)
 	if not app then
 		return
 	end
 	local bundleID = app:bundleID()
+	if bundleID == KITTY_BUNDLE_ID then
+		switchForKitty(app)
+		return
+	end
+
 	local target = bundleID and appToIM[bundleID]
 	if target then
 		switchTo(target, bundleID)
 	else
 		-- Do not kill macism while its temporary window is refreshing the input context.
 		invalidateSwitch()
+		cancelDetect()
 	end
 end
 
