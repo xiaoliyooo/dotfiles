@@ -23,6 +23,7 @@ M.lightCard = {
 	sectionBorder = { red = 0.06, green = 0.09, blue = 0.16, alpha = 0.05 },
 	metricLabel = { red = 0.22, green = 0.27, blue = 0.35, alpha = 1.00 },
 	barTrack = { red = 0.07, green = 0.11, blue = 0.20, alpha = 0.08 },
+	barMemGood = { red = 0.38, green = 0.36, blue = 0.88, alpha = 1.00 },
 	barDiskGood = { red = 0.09, green = 0.60, blue = 0.50, alpha = 1.00 },
 	barWarn = { red = 0.91, green = 0.56, blue = 0.08, alpha = 1.00 },
 	barDanger = { red = 0.87, green = 0.25, blue = 0.25, alpha = 1.00 },
