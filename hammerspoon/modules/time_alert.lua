@@ -5,6 +5,11 @@ local DISPLAY_SECONDS = 3.0
 local FADE_IN_SECONDS = 0.15
 local FADE_OUT_SECONDS = 0.18
 local DECIMAL_GB = 1000 ^ 3
+local CURSOR_UI_WARN_AT = 200
+local CURSOR_UI_DANGER_AT = 500
+local CURSOR_UI_JXA = 'ObjC.import("CoreGraphics"); ObjC.import("Foundation");'
+	.. " var a = ObjC.castRefToObject($.CGWindowListCopyWindowInfo(0, 0));"
+	.. ' a ? a.filteredArrayUsingPredicate($.NSPredicate.predicateWithFormat(\'kCGWindowOwnerName == "CursorUIViewService"\')).count : ""'
 
 local WEEKDAYS = { "星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六" }
 
@@ -25,6 +30,8 @@ local layout = {
 	metricRowGap = 16,
 	metricBarGap = 8,
 	barHeight = 9,
+	dividerGapTop = 16,
+	dividerGapBottom = 13,
 	timeFontSize = 62,
 	dateFontSize = 19,
 	badgeFontSize = 16.5,
@@ -33,6 +40,7 @@ local layout = {
 	badgeMinHeight = 31,
 	metricLabelSize = 16.5,
 	metricValueSize = 16.5,
+	statLabelSize = 15.5,
 }
 
 local function pickFont(candidates)
@@ -54,6 +62,16 @@ local timers = {}
 local prevCpuTicks = hs.host.cpuUsageTicks()
 local prevCpuSampleAt = hs.timer.secondsSinceEpoch()
 local lastCpuPercent = 0
+local cursorUiTask
+local lastCursorUiCount
+
+local function cancelCursorUiTask()
+	local task = cursorUiTask
+	cursorUiTask = nil
+	if task then
+		task:terminate()
+	end
+end
 
 local function stopTimers()
 	for k, t in pairs(timers) do
@@ -64,6 +82,7 @@ end
 
 local function closeTimeAlert(fadeSeconds)
 	stopTimers()
+	cancelCursorUiTask()
 	state = nil
 	if canvas then
 		local c = canvas
@@ -184,6 +203,15 @@ local function buildDiskValueText(disk)
 	return detail .. pct
 end
 
+local function buildCursorUiValueText(count)
+	if type(count) ~= "number" then
+		return styled(count == false and "--" or "...", MONO_FONT, layout.metricValueSize, palette.mutedText, "right")
+	end
+	local text = (tostring(math.floor(count)):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+	local color = levelColor(count, CURSOR_UI_WARN_AT, CURSOR_UI_DANGER_AT, palette.timePrimary)
+	return styled(text, MONO_FONT, layout.metricValueSize, color, "right")
+end
+
 local function barFill(barX, barY, barW, pct, color)
 	local h = layout.barHeight
 	if pct <= 0.2 then
@@ -223,7 +251,7 @@ local function appendMetricRow(c, grid, rowTopY, labelText, labelH, valueText, v
 	return { valueIdx = base + 2, fillIdx = base + 4, barY = barY }
 end
 
-local function buildCanvas(screen, now, cpuPct, disk)
+local function buildCanvas(screen, now, cpuPct, disk, cursorUiCount)
 	local c = hs.canvas.new({ x = 0, y = 0, w = 100, h = 100 })
 	c:behavior(hs.canvas.windowBehaviors.canJoinAllSpaces)
 	c:level(hs.canvas.windowLevels.floating)
@@ -233,16 +261,20 @@ local function buildCanvas(screen, now, cpuPct, disk)
 	local weekdayText = buildWeekdayText(now)
 	local cpuLabel = styled("CPU", MONO_FONT, layout.metricLabelSize, palette.metricLabel, "left", 0.3)
 	local diskLabel = styled("硬盘", SEMIBOLD_FONT, layout.metricLabelSize, palette.metricLabel, "left", 0.3)
+	local cursorLabel = styled("CursorUIViewService", MONO_FONT, layout.statLabelSize, palette.metricLabel, "left", 0.2)
 	local cpuValue = buildCpuValueText(cpuPct)
 	local diskValue = buildDiskValueText(disk)
+	local cursorValue = buildCursorUiValueText(cursorUiCount)
 
 	local timeSize = c:minimumTextSize(timeText)
 	local dateSize = c:minimumTextSize(dateText)
 	local weekdaySize = c:minimumTextSize(weekdayText)
 	local cpuLabelSize = c:minimumTextSize(cpuLabel)
 	local diskLabelSize = c:minimumTextSize(diskLabel)
+	local cursorLabelSize = c:minimumTextSize(cursorLabel)
 	local cpuValueH = math.ceil(c:minimumTextSize(cpuValue).h)
 	local diskValueH = math.ceil(c:minimumTextSize(diskValue).h)
+	local cursorValueH = math.ceil(c:minimumTextSize(cursorValue).h)
 
 	local timeW, timeH = math.ceil(timeSize.w) + 8, math.ceil(timeSize.h)
 	local dateW, dateH = math.ceil(dateSize.w) + 2, math.ceil(dateSize.h)
@@ -256,14 +288,24 @@ local function buildCanvas(screen, now, cpuPct, disk)
 	local metricTextH = math.max(22, cpuLabelH, diskLabelH, cpuValueH, diskValueH)
 	local labelColW = math.max(math.ceil(cpuLabelSize.w), math.ceil(diskLabelSize.w)) + 14
 
+	local cursorLabelH = math.ceil(cursorLabelSize.h)
+	local cursorLabelW = math.ceil(cursorLabelSize.w) + 14
+	local statRowH = math.max(22, cursorLabelH, cursorValueH)
+
 	local sectionH = layout.sectionPadTop
 		+ metricTextH * 2
 		+ layout.metricBarGap * 2
 		+ layout.barHeight * 2
 		+ layout.metricRowGap
+		+ layout.dividerGapTop
+		+ 1
+		+ layout.dividerGapBottom
+		+ statRowH
 		+ layout.sectionPadBottom
 
-	local cardW = math.max(layout.minCardWidth, math.max(timeW, dateGroupW) + layout.horizontalPadding * 2)
+	local minStatCardW = cursorLabelW + 96 + (layout.sectionInsetX + layout.sectionPadX) * 2
+	local cardW =
+		math.max(layout.minCardWidth, minStatCardW, math.max(timeW, dateGroupW) + layout.horizontalPadding * 2)
 	local cardH = layout.topPadding
 		+ timeH
 		+ layout.dateGapTop
@@ -370,6 +412,28 @@ local function buildCanvas(screen, now, cpuPct, disk)
 		disk.percent,
 		levelColor(disk.percent, 75, 90, palette.barDiskGood)
 	)
+	local dividerY = diskRow.barY + layout.barHeight + layout.dividerGapTop
+	local cursorCenterY = dividerY + 1 + layout.dividerGapBottom + statRowH / 2
+	local cursorUiValueIdx = c:elementCount() + 3
+	c:appendElements({
+		type = "rectangle",
+		action = "fill",
+		fillColor = palette.barTrack,
+		frame = { x = barX, y = dividerY, w = barW, h = 1 },
+	}, {
+		type = "text",
+		text = cursorLabel,
+		frame = { x = barX, y = cursorCenterY - cursorLabelH / 2, w = cursorLabelW, h = cursorLabelH },
+	}, {
+		type = "text",
+		text = cursorValue,
+		frame = {
+			x = barX + cursorLabelW,
+			y = cursorCenterY - cursorValueH / 2,
+			w = barW - cursorLabelW,
+			h = cursorValueH,
+		},
+	})
 
 	c:mouseCallback(function(_, message, elementId)
 		if message == "mouseUp" and elementId == "card_bg" then
@@ -388,6 +452,7 @@ local function buildCanvas(screen, now, cpuPct, disk)
 		weekdayIdx = 6,
 		cpu = cpuRow,
 		disk = diskRow,
+		cursorUiValueIdx = cursorUiValueIdx,
 	}
 	return c
 end
@@ -398,6 +463,35 @@ local function updateMetric(row, valueText, pct, color)
 	canvas[row.fillIdx].action = action
 	canvas[row.fillIdx].fillColor = fillColor
 	canvas[row.fillIdx].frame = frame
+end
+
+local function refreshCursorUiCount()
+	if cursorUiTask then
+		return
+	end
+	local task
+	task = hs.task.new("/usr/bin/osascript", function(exitCode, stdout)
+		if cursorUiTask ~= task then
+			return
+		end
+		cursorUiTask = nil
+		local count = exitCode == 0 and tonumber((stdout or ""):match("^%s*(%d+)%s*$"))
+		if count then
+			lastCursorUiCount = count
+		elseif lastCursorUiCount == nil then
+			lastCursorUiCount = false
+		end
+		if canvas and state then
+			canvas[state.cursorUiValueIdx].text = buildCursorUiValueText(lastCursorUiCount)
+		end
+	end, { "-l", "JavaScript", "-e", CURSOR_UI_JXA })
+	if not task then
+		return
+	end
+	cursorUiTask = task
+	if not task:start() then
+		cursorUiTask = nil
+	end
 end
 
 local function refreshMetrics(cpuPct)
@@ -412,6 +506,7 @@ local function refreshMetrics(cpuPct)
 		disk.percent,
 		levelColor(disk.percent, 75, 90, palette.barDiskGood)
 	)
+	refreshCursorUiCount()
 end
 
 local function scheduleNextTick()
@@ -446,8 +541,9 @@ function M.showCurrentTime()
 		refreshMetrics(cpuPct)
 	else
 		closeTimeAlert(0)
-		canvas = buildCanvas(mainScreen, now, cpuPct, queryDiskStats())
+		canvas = buildCanvas(mainScreen, now, cpuPct, queryDiskStats(), lastCursorUiCount)
 		canvas:show(FADE_IN_SECONDS)
+		refreshCursorUiCount()
 	end
 
 	if needsBootstrap then
