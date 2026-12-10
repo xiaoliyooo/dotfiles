@@ -535,6 +535,7 @@ ln -sf "$DOTFILES_DIR/.mackup.cfg" "$HOME/.mackup.cfg"
 ln -sfn "$DOTFILES_DIR/mackup/applications" "$HOME/.mackup"
 
 source "$DOTFILES_DIR/macos/defaults.sh"
+source "$DOTFILES_DIR/macos/setup-bt-fix.sh"
 
 # 重载 zsh 和 kitty 配置
 echo "🔄 重载配置..."
