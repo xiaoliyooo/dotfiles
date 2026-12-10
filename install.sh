@@ -281,21 +281,30 @@ install_cask_if_missing() {
 install_app_if_missing() {
   local app_name="$1"
   local cask_name="$2"
-  local app_path="${3:-/Applications/$app_name.app}"
+  shift 2
 
-  if [ -d "$app_path" ]; then
-    echo "✓ $app_name 已安装"
-  else
-    echo "⚠ $app_name 未找到，正在安装..."
-
-    if [ "$cask_name" = "keystats" ]; then
-      install_tap_if_missing "debugtheworldbot/keystats"
-    elif [ "$cask_name" = "y3owk1n/tap/neru" ]; then
-      install_tap_if_missing "y3owk1n/tap"
-    fi
-
-    brew install --cask "$cask_name"
+  local app_paths=("$@")
+  if [ ${#app_paths[@]} -eq 0 ]; then
+    app_paths=("/Applications/$app_name.app")
   fi
+
+  local app_path
+  for app_path in "${app_paths[@]}"; do
+    if [ -d "$app_path" ]; then
+      echo "✓ $app_name 已安装"
+      return 0
+    fi
+  done
+
+  echo "⚠ $app_name 未找到，正在安装..."
+
+  if [ "$cask_name" = "keystats" ]; then
+    install_tap_if_missing "debugtheworldbot/keystats"
+  elif [ "$cask_name" = "y3owk1n/tap/neru" ]; then
+    install_tap_if_missing "y3owk1n/tap"
+  fi
+
+  brew install --cask "$cask_name"
 }
 
 install_font_if_missing() {
@@ -448,7 +457,9 @@ install_if_missing "sql-formatter"
 #   ━━━━━━━━━━━━━━━━━━━━━ neovim formatter/linter end ━━━━━━━━━━━━━━━━━━━
 
 install_app_if_missing "WeChat" "wechat"
-install_app_if_missing "微信输入法" "wetype" "$HOME/Library/Input Methods/WeType.app"
+install_app_if_missing "微信输入法" "wetype" \
+  "/Library/Input Methods/WeType.app" \
+  "$HOME/Library/Input Methods/WeType.app"
 install_app_if_missing "QQMusic" "qqmusic"
 install_app_if_missing "NeteaseMusic" "neteasemusic"
 install_app_if_missing "Google Chrome" "google-chrome"
