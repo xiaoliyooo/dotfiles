@@ -4,6 +4,7 @@
 DOTFILES_DIR="$HOME/dotfiles"
 CONFIG_DIR="$HOME/.config"
 source "$DOTFILES_DIR/local/index.zsh"
+source "$DOTFILES_DIR/local/version-upgrades.sh" || exit 1
 
 command_exists() {
   command -v "$1" >/dev/null 2>&1
@@ -389,6 +390,7 @@ install_rust_if_missing
 install_cargo_package_if_missing "pyroclear"
 install_nvm_if_missing
 install_atuin_if_missing
+upgrade_atuin_if_below || exit 1
 install_pip3_if_missing
 install_zinit_if_missing
 install_zinit_plugins
@@ -454,6 +456,12 @@ install_if_missing "taplo"
 install_if_missing "ruff"
 install_if_missing "sql-formatter"
 #   ━━━━━━━━━━━━━━━━━━━━━ neovim formatter/linter end ━━━━━━━━━━━━━━━━━━━
+
+queue_formula_upgrade_if_below "lazygit" "lazygit" "0.68.0"
+queue_formula_upgrade_if_below "yazi" "yazi" "26.9.1"
+queue_formula_upgrade_if_below "difft" "difftastic" "0.72.0"
+queue_formula_upgrade_if_below "carapace" "carapace" "1.8.6"
+upgrade_queued_formulas || exit 1
 
 install_app_if_missing "WeChat" "wechat"
 install_app_if_missing "微信输入法" "wetype" \

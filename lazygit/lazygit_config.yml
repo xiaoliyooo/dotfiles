@@ -13,14 +13,6 @@ gui:
   commitAuthorLongLength: 12
   border: 'bold'
   nerdFontsVersion: '3'
-  branchColorPatterns:
-    '^feature/': '#00ff00'
-    '^refactor/': 'cyan'
-    '^bugfix/': '#FF6B6B'
-    '^master$': 'yellow'
-    '^main$': 'yellow'
-    '^uat$': 'yellow'
-    '^dev$': 'yellow'
   theme:
     # Border color of focused window
     activeBorderColor:
@@ -61,18 +53,24 @@ gui:
     # Default text color
     defaultFgColor:
       - default
+    branchColorPatterns:
+      '^feature/': '#00ff00'
+      '^refactor/': 'cyan'
+      '^bugfix/': '#FF6B6B'
+      '^master$': 'yellow'
+      '^main$': 'yellow'
+      '^uat$': 'yellow'
+      '^dev$': 'yellow'
 # Config relating to git
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: 'delta --dark --paging=never'
-      externalDiffCommand: ''
+      command: 'delta --dark --paging=never'
   # Command used when displaying the current branch git log in the main window
   branchLogCmd: "git log --graph --color=always --abbrev-commit --decorate --date=format:'%Y-%m-%d %H:%M:%S' --pretty=format:'%C(#e0c64f)%h%Creset %C(#eeeeee)-%Creset %C(bold #f78c6c)%an%Creset %C(#eeeeee)-%Creset %C(bold #43a5d5)%ad%Creset %C(#eeeeee)-%Creset %C(bold #8ec43d)%s%Creset' {{branchName}}"
   # Commands used to display git log of all branches in the main window, they will be cycled in order of appearance (array of strings)
   allBranchesLogCmds:
     - "git log --graph --color=always --abbrev-commit --decorate --date=format:'%Y-%m-%d %H:%M:%S' --pretty=format:'%C(#e0c64f)%h%Creset %C(#eeeeee)-%Creset %C(bold #f78c6c)%an%Creset %C(#eeeeee)-%Creset %C(bold #43a5d5)%ad%Creset %C(#eeeeee)-%Creset %C(bold #8ec43d)%s%Creset'"
-
 customCommands:
   - key: 'A'
     context: 'files'
