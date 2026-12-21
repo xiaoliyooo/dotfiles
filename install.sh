@@ -427,7 +427,6 @@ install_if_missing "git-absorb"
 install_if_missing "difft" "difftastic"
 install_if_missing "git-lfs"
 install_if_missing "git-imerge"
-install_if_missing "gemini" "gemini-cli"
 install_if_missing "opencode" "anomalyco/tap/opencode"
 install_macism_if_missing
 install_if_missing "ttyd"

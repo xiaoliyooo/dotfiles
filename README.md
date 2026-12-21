@@ -187,7 +187,7 @@ export PATH="$HOME/.local/bin:$PATH"
 | **magick**        | 图像渲染与格式转换工具                  |
 | **killport**      | 端口进程清理与终止工具                  |
 | **onefetch**      | 终端 Git 仓库概览展板工具               |
-| **macism**        | 可靠切换 macOS 中英文输入法的命令行工具   |
+| **macism**        | 可靠切换 macOS 中英文输入法的命令行工具 |
 | **pip3**          | Python 包管理器                         |
 | **ni**            | 抹平各个 JS 包管理器差异的统一命令入口  |
 | **nvm**           | Node.js 版本管理器                      |
@@ -205,7 +205,6 @@ export PATH="$HOME/.local/bin:$PATH"
 | **neovim**        | Neovim 文本编辑器                       |
 | **nvimpager**     | 基于 Neovim 的终端分页阅读器            |
 | **opencode**      | 开源智能体 CLI                          |
-| **gemini**        | Gemini CLI                              |
 | **7zz**           | 高压缩比的命令行文件归档与解压工具      |
 | **has**           | 检查 PATH 中命令行工具的已安装版本      |
 | **pstree**        | 进程树查看工具                          |
