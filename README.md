@@ -171,6 +171,7 @@ export PATH="$HOME/.local/bin:$PATH"
 | **atuin**         | 基于 SQLite 的全局历史命令搜索同步工具  |
 | **fzf**           | 终端命令行模糊搜索器                    |
 | **yazi**          | 异步的 TUI 终端文件管理器               |
+| **go-musicfox**   | 网易云音乐终端客户端，启动命令为 `musicfox` |
 | **mprocs**        | 多进程统一调度 TUI 日志面板             |
 | **pyroclear**     | 带火焰动画的终端清屏工具                |
 | **ttyd**          | 终端到 Web 的命令行远程接入工具         |

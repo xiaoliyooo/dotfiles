@@ -279,6 +279,59 @@ install_cask_if_missing() {
   fi
 }
 
+install_musicfox() {
+  local prefix bin target unlinked=false
+  prefix="$(brew --prefix)" || return 1
+  bin="$prefix/bin/musicfox"
+
+  # 旧 Formula 和官方 CLI Cask 使用同一个命令，只解除旧版占用的链接
+  for target in "$prefix"/Cellar/go-musicfox/*/bin/musicfox; do
+    if [[ -L "$bin" && "$bin" -ef "$target" ]]; then
+      brew unlink --formula go-musicfox || return 1
+      unlinked=true
+      break
+    fi
+  done
+
+  if install_cask_if_missing "go-musicfox/go-musicfox/go-musicfox" &&
+    { [ -x "$bin" ] || brew link --cask go-musicfox; }; then
+    for target in "$prefix"/Caskroom/go-musicfox/*/musicfox; do
+      [[ -x "$bin" && "$bin" -ef "$target" ]] && return 0
+    done
+  fi
+
+  echo "✗ $bin 未指向 go-musicfox CLI Cask" >&2
+  if [ "$unlinked" = true ]; then
+    echo "正在恢复原来的 Formula 链接..." >&2
+    brew link --formula go-musicfox
+  fi
+  return 1
+}
+
+link_musicfox_config() {
+  # 只链接配置和主题，Cookie、数据库、日志保留在本机
+  local dir="$HOME/Library/Application Support/go-musicfox"
+  local file src dest backup
+  mkdir -p "$dir/themes" || return 1
+  for file in config.toml themes/transparent-rounded.toml; do
+    src="$DOTFILES_DIR/go-musicfox/$file"
+    dest="$dir/$file"
+    if [ ! -f "$src" ] || [ -d "$dest" ]; then
+      echo "✗ 无法链接 $src 到 $dest，请检查文件路径" >&2
+      return 1
+    fi
+    if [ -L "$dest" ] && [ "$dest" -ef "$src" ]; then
+      continue
+    fi
+    if [ -f "$dest" ] && [ ! -L "$dest" ] && ! cmp -s "$src" "$dest"; then
+      backup="$(mktemp "$dest.bak.XXXXXX")" || return 1
+      cp "$dest" "$backup" || return 1
+      echo "已备份 $backup"
+    fi
+    ln -sfn "$src" "$dest" || return 1
+  done
+}
+
 install_app_if_missing() {
   local app_name="$1"
   local cask_name="$2"
@@ -398,6 +451,7 @@ install_font_if_missing "JetBrainsMonoNL-Bold.ttf"
 install_cask_if_missing "font-fira-code"
 install_cask_if_missing "font-fira-code-nerd-font"
 install_cask_if_missing "hammerspoon"
+install_musicfox
 install_npm_if_missing "tsc" "typescript"
 install_npm_if_missing "bun"
 install_if_missing "pipx"
@@ -510,6 +564,7 @@ ln -sf "$DOTFILES_DIR/yazi/theme.toml" "$CONFIG_DIR/yazi/theme.toml"
 ln -sf "$DOTFILES_DIR/yazi/yazi.toml" "$CONFIG_DIR/yazi/yazi.toml"
 ln -sf "$DOTFILES_DIR/yazi/init.lua" "$CONFIG_DIR/yazi/init.lua"
 ln -sf "$DOTFILES_DIR/atuin/config.toml" "$CONFIG_DIR/atuin/config.toml"
+link_musicfox_config
 
 setup_local
 
