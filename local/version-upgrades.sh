@@ -53,6 +53,22 @@ upgrade_queued_formulas() {
   brew upgrade "${FORMULA_UPDATES[@]}"
 }
 
+# Karabiner 也可能由官方安装包安装，直接检查 App 版本，驱动升级留给用户手动完成。
+check_karabiner_version() {
+  local minimum="$1"
+  local plist="/Applications/Karabiner-Elements.app/Contents/Info.plist"
+  local installed
+
+  if ! installed="$(plutil -extract CFBundleShortVersionString raw "$plist" 2>/dev/null)" ||
+    [[ ! "$installed" =~ ^[0-9]+([.][0-9]+)*$ ]]; then
+    echo "⚠ 无法读取 Karabiner-Elements 版本，请确认已安装 $minimum 或更高版本"
+  elif version_is_at_least "$installed" "$minimum"; then
+    echo "✓ Karabiner-Elements $installed 已达到最低版本 $minimum"
+  else
+    echo "⚠ Karabiner-Elements $installed 低于 ${minimum}，请手动升级并确认后台服务和辅助功能权限"
+  fi
+}
+
 upgrade_atuin_if_below() {
   local atuin_bin="$HOME/.atuin/bin/atuin"
   local minimum="18.29.0"
