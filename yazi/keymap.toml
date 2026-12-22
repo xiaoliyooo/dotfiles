@@ -6,25 +6,22 @@ prepend_keymap = [
     "c",
     "m"
   ], run = "plugin chmod", desc = "Chmod on selected files" },
-  {
-    on = "<C-;>",
-    run = '''
-    shell --block --confirm '
+  { on = "<C-;>", run = '''
+    shell --block '
         dest=$(fzf-dir-search | fzf --height 50% --reverse)
         if [ -n "$dest" ]; then
             ya emit cd "$dest"
         fi
     '
-  ''',
-    desc = "跳转指定文件夹" },
+  ''', desc = "用 fzf 搜索并跳转到目录" },
   { on = "<S-j>", run = "arrow 5", desc = "5j" },
   { on = "<S-k>", run = "arrow -5", desc = "tk" },
   { on = "z", run = "noop" },
   { on = "Z", run = "noop" },
   { on = "s", run = "noop" },
   { on = "S", run = "noop" },
-  { on = "<D-p>", run = "search fd", desc = "Search files by name with fd" },
-  { on = "<D-S-f>", run = "search rg", desc = "Search files by content with ripgrep" },
+  { on = "<D-p>", run = "search --via=fd", desc = "Search files by name with fd" },
+  { on = "<D-S-f>", run = "search --via=rg", desc = "Search files by content with ripgrep" },
   { on = [
     "g",
     "t"
