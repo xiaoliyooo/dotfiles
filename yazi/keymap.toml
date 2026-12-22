@@ -6,7 +6,7 @@ prepend_keymap = [
     "c",
     "m"
   ], run = "plugin chmod", desc = "Chmod on selected files" },
-  { on = "<C-;>", run = '''
+  { on = "<C-S-t>", run = '''
     shell --block '
         dest=$(fzf-dir-search | fzf --height 50% --reverse)
         if [ -n "$dest" ]; then
