@@ -212,6 +212,15 @@ local function switchForKitty(app)
 	end
 end
 
+-- tmux 在 kitty 内切换到 musicfox 时不会触发应用激活事件，复用 kitty 上下文检测。
+function M.musicfoxFocused()
+	local app = hs.application.frontmostApplication()
+	if not app or app:bundleID() ~= KITTY_BUNDLE_ID or floatingInputOpen() then
+		return
+	end
+	switchForKitty(app)
+end
+
 local function switchIfNeeded(app)
 	if not app then
 		return
