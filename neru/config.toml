@@ -62,7 +62,7 @@ text = "#E8EEFF"
 "Primary+Shift+Space" = "grid"
 "Primary+Shift+C" = "recursive_grid"
 "Primary+Shift+B" = "bisect"
-"Primary+Shift+J" = [ "action move_mouse --window", "scroll" ]
+"Primary+Shift+J" = "scroll"
 "Primary+Shift+V" = "vim --toggle"
 
 # Macros

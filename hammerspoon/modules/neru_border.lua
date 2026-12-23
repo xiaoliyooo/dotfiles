@@ -110,9 +110,8 @@ local function setHaloPressed(pressed)
 	end
 end
 
-local function startHalo()
+local function startHalo(pt)
 	stopHalo()
-	local pt = hs.mouse.absolutePosition()
 	lastX, lastY = pt.x, pt.y
 
 	haloCanvas = hs.canvas.new({
@@ -289,6 +288,7 @@ local function drawForWindow(win)
 	else
 		canvas:show()
 	end
+	return f
 end
 
 local function watchWindow(win)
@@ -325,14 +325,20 @@ function M.refresh()
 		return
 	end
 	local win = hs.window.focusedWindow()
-	drawForWindow(win)
+	local frame = drawForWindow(win)
 	watchWindow(win)
+	return frame
 end
 
 function M.show()
 	active = true
-	M.refresh()
-	startHalo()
+	local frame = M.refresh()
+	local pt = hs.mouse.absolutePosition()
+	-- 仅在进入 Scroll 时将窗口外的光标移回中心，刷新边框时不移动。
+	if frame and (pt.x < frame.x or pt.x >= frame.x2 or pt.y < frame.y or pt.y >= frame.y2) then
+		pt = hs.mouse.absolutePosition(frame.center)
+	end
+	startHalo(pt)
 	if not appWatcher then
 		appWatcher = hs.application.watcher.new(function(_, event)
 			if active and event == hs.application.watcher.activated then
