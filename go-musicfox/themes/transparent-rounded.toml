@@ -27,6 +27,7 @@ surface = "transparent"
 
 [dark.highlights]
 menuTitle = "BrightGreen"
+selectedItem = "#FFFFFF"
 selectedItemBg = "transparent"
 
 [dark.popup]
