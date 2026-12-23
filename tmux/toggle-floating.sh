@@ -26,8 +26,8 @@ while read -r id floating active x width cols border modal saved; do
     ((left > rightmost)) && left=$rightmost
     show+=(move-pane -t "$id" "-R$((left - x))" \; set-option -pu -t "$id" @float_restore \;)
   else
-    # 保存原列和焦点状态，连同边框一起移到左侧屏幕外
-    hide+=(set-option -p -t "$id" @float_restore "$x:$active" \; move-pane -t "$id" "-L$((x + width + 1))" \;)
+    # tmux 3.8a 会把负坐标的浮窗误判为鼠标目标，统一藏到右侧
+    hide+=(set-option -p -t "$id" @float_restore "$x:$active" \; move-pane -t "$id" -X 100% \;)
   fi
 done <<<"$panes"
 
