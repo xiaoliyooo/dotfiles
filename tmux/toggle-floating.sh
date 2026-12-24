@@ -13,6 +13,15 @@ tile='' restore_focus='' active_float=0
 hide=() show=()
 while read -r id floating active x width cols border modal saved; do
   ((modal)) && exit 0
+  # swap-pane 交换布局位置，标记却跟着窗格走。只修正错位的两端
+  if [[ $action == repair ]]; then
+    if [[ -n $saved && $x -lt $cols ]]; then
+      show+=(set-option -pu -t "$id" @float_restore \;)
+    elif [[ -z $saved && $x -ge $cols ]]; then
+      show+=(move-pane -t "$id" "-L$cols" \;)
+    fi
+    continue
+  fi
   if ((!floating)); then
     tile=${tile:-$id}
     continue
@@ -24,10 +33,16 @@ while read -r id floating active x width cols border modal saved; do
     [[ ${BASH_REMATCH[2]} == 1 ]] && restore_focus=$id
     rightmost=$((cols - width - border))
     ((left > rightmost)) && left=$rightmost
-    show+=(move-pane -t "$id" "-R$((left - x))" \; set-option -pu -t "$id" @float_restore \;)
-  else
-    # tmux 3.8a 会把负坐标的浮窗误判为鼠标目标，统一藏到右侧
-    hide+=(set-option -p -t "$id" @float_restore "$x:$active" \; move-pane -t "$id" -X 100% \;)
+    if [[ $action == sync && $active == 0 ]]; then
+      left=$((cols + (left < border ? border : left)))
+    else
+      show+=(set-option -pu -t "$id" @float_restore \;)
+    fi
+    ((left == x)) || show+=(move-pane -t "$id" "-R$((left - x))" \;)
+  elif [[ $action == toggle ]]; then
+    # 右移一个窗口宽度，保留原列并避免负坐标拦截滚轮
+    offset=$((cols + (x < border ? border - x : 0)))
+    hide+=(set-option -p -t "$id" @float_restore "$x:$active" \; move-pane -t "$id" "-R$offset" \;)
   fi
 done <<<"$panes"
 
