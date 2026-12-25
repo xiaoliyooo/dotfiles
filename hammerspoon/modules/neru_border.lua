@@ -1,6 +1,6 @@
 -- 进入 Neru Scroll 模式时：
 -- 1. 为当前聚焦窗口绘制 Homerow 风格高亮圆角边框 + 顶部居中胶囊铭牌
--- 2. 在鼠标光标周围持续跟随一圈亮蓝色光环
+-- 2. 光标周围的蓝色光环在进入时脉动，随后保持原大小跟随光标
 local M = {}
 
 local PAD = 16
@@ -17,8 +17,12 @@ local BADGE_BORDER = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.96 }
 local BADGE_ICON = { red = 0.60, green = 0.72, blue = 1.00, alpha = 1.00 }
 local BADGE_TEXT = { red = 0.96, green = 0.97, blue = 1.00, alpha = 1.00 }
 
-local HALO_SIZE = 52
-local HALO_HALF = HALO_SIZE / 2
+local HALO_DIAMETER = 40
+local HALO_PULSE_DURATION = 2 -- 秒
+local HALO_PULSE_COUNT = 3
+local HALO_MAX_SCALE = 2.6
+local HALO_HALF = math.ceil(HALO_DIAMETER * HALO_MAX_SCALE / 2) + 2
+local HALO_SIZE = HALO_HALF * 2
 
 local function pickFont(candidates)
 	for _, name in ipairs(candidates) do
@@ -85,29 +89,38 @@ local function stopHalo()
 	lastX, lastY = nil, nil
 end
 
-local function setHaloPressed(pressed)
-	if not haloCanvas then
-		return
-	end
-	if pressed then
-		-- 按下/拖拽态（如按 v 框选或 Space 点击）：内聚收紧、明显高亮
-		haloCanvas[1].frame = { x = 10, y = 10, w = 32, h = 32 }
-		haloCanvas[1].fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.24 }
-		haloCanvas[2].frame = { x = 14, y = 14, w = 24, h = 24 }
-		haloCanvas[3].frame = { x = 15, y = 15, w = 22, h = 22 }
-		haloCanvas[3].fillColor = { red = 0.34, green = 0.48, blue = 0.98, alpha = 0.48 }
-		haloCanvas[3].strokeColor = { red = 0.74, green = 0.82, blue = 1.00, alpha = 1.00 }
-		haloCanvas[3].strokeWidth = 2.0
-	else
-		-- 常态：Linear 风格高质感靛蓝圆斑
-		haloCanvas[1].frame = { x = 6, y = 6, w = 40, h = 40 }
-		haloCanvas[1].fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.15 }
-		haloCanvas[2].frame = { x = 10, y = 10, w = 32, h = 32 }
-		haloCanvas[3].frame = { x = 11, y = 11, w = 30, h = 30 }
-		haloCanvas[3].fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.28 }
-		haloCanvas[3].strokeColor = { red = 0.44, green = 0.58, blue = 1.00, alpha = 0.96 }
-		haloCanvas[3].strokeWidth = 1.8
-	end
+local function haloFrame(diameter)
+	local inset = HALO_HALF - diameter / 2
+	return { x = inset, y = inset, w = diameter, h = diameter }
+end
+
+local function drawHalo(pressed)
+	-- 按下或拖拽时三层一起收紧，保持各层间距。
+	local diameter = pressed and 32 or HALO_DIAMETER
+	haloCanvas[1] = {
+		type = "oval",
+		action = "fill",
+		frame = haloFrame(diameter),
+		fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = pressed and 0.24 or 0.15 },
+	}
+	-- 深色描边让光环在浅色背景上也清晰可见。
+	haloCanvas[2] = {
+		type = "oval",
+		action = "stroke",
+		frame = haloFrame(diameter - 8),
+		strokeColor = { red = 0.08, green = 0.12, blue = 0.38, alpha = 0.38 },
+		strokeWidth = 1.2,
+	}
+	haloCanvas[3] = {
+		type = "oval",
+		action = "strokeAndFill",
+		frame = haloFrame(diameter - 10),
+		fillColor = pressed and { red = 0.34, green = 0.48, blue = 0.98, alpha = 0.48 }
+			or { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.28 },
+		strokeColor = pressed and { red = 0.74, green = 0.82, blue = 1.00, alpha = 1.00 }
+			or { red = 0.44, green = 0.58, blue = 1.00, alpha = 0.96 },
+		strokeWidth = pressed and 2.0 or 1.8,
+	}
 end
 
 local function startHalo(pt)
@@ -124,31 +137,16 @@ local function startHalo(pt)
 	haloCanvas:level(hs.canvas.windowLevels.popUpMenu)
 	haloCanvas:clickActivating(false)
 
-	-- 外围环境柔光底
-	haloCanvas[1] = {
-		type = "oval",
-		action = "fill",
-		fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.15 },
-		frame = { x = 6, y = 6, w = 40, h = 40 },
-	}
-	-- 极细暗调托底圈（保证在纯白网页背景下也清晰利落，不发飘）
-	haloCanvas[2] = {
-		type = "oval",
-		action = "stroke",
-		strokeColor = { red = 0.08, green = 0.12, blue = 0.38, alpha = 0.38 },
-		strokeWidth = 1.2,
-		frame = { x = 10, y = 10, w = 32, h = 32 },
-	}
-	-- 主体半透靛蓝玻璃圆斑 + 1.8px 高亮锐利边
-	haloCanvas[3] = {
-		type = "oval",
-		action = "strokeAndFill",
-		fillColor = { red = 0.318, green = 0.451, blue = 0.961, alpha = 0.28 },
-		strokeColor = { red = 0.44, green = 0.58, blue = 1.00, alpha = 0.96 },
-		strokeWidth = 1.8,
-		frame = { x = 11, y = 11, w = 30, h = 30 },
-	}
+	drawHalo(false)
 	haloCanvas:show(0.1)
+
+	local pulseStart = hs.timer.absoluteTime()
+	local function stopPulse()
+		if pulseStart then
+			pulseStart = nil
+			haloCanvas:transformation(hs.canvas.matrix.identity())
+		end
+	end
 
 	local et = hs.eventtap.event.types
 	haloTap = hs.eventtap.new({
@@ -161,9 +159,10 @@ local function startHalo(pt)
 	}, function(e)
 		local t = e:getType()
 		if t == et.leftMouseDown then
-			setHaloPressed(true)
+			stopPulse()
+			drawHalo(true)
 		elseif t == et.leftMouseUp then
-			setHaloPressed(false)
+			drawHalo(false)
 		else
 			moveHaloTo(e:location())
 		end
@@ -172,9 +171,24 @@ local function startHalo(pt)
 	haloTap:start()
 
 	haloTimer = hs.timer.doEvery(0.016, function()
-		if active then
-			moveHaloTo(hs.mouse.absolutePosition())
+		if not active then
+			return
 		end
+		moveHaloTo(hs.mouse.absolutePosition())
+		if not pulseStart then
+			return
+		end
+
+		local progress = (hs.timer.absoluteTime() - pulseStart) / 1e9 / HALO_PULSE_DURATION
+		if progress >= 1 then
+			stopPulse()
+			return
+		end
+		-- 每次缩放都平滑回到原大小，振幅逐次减小，三层光环始终以光标为中心。
+		local pulse = math.sin(math.pi * HALO_PULSE_COUNT * progress) ^ 2
+		local scale = 1 + (HALO_MAX_SCALE - 1) * (1 - 0.6 * progress) * pulse
+		local offset = HALO_HALF * (1 - scale)
+		haloCanvas:transformation(hs.canvas.matrix.translate(offset, offset):scale(scale))
 	end)
 end
 
