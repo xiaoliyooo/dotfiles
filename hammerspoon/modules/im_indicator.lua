@@ -34,7 +34,6 @@ local function screenFrameAt(point)
 	return hs.screen.mainScreen():frame()
 end
 
--- 在切换输入法之前调用：macism 会短暂激活临时窗口，切换后焦点可能不在 kitty。
 -- 返回光标矩形 {x, y, h}（屏幕坐标），非 kitty 或取不到时返回 nil。
 function M.captureAnchor(app)
 	if not app or app:bundleID() ~= KITTY_BUNDLE_ID then

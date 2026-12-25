@@ -5,9 +5,6 @@ local imIndicator = require("modules.im_indicator")
 local ABC = "com.apple.keylayout.ABC"
 local PINYIN = "com.tencent.inputmethod.wetype.pinyin"
 local KOREAN_PREFIX = "com.apple.inputmethod.Korean"
-local MACISM_TEMPORARY_WINDOW_BUNDLE_ID = "laishulu.macism.TemporaryWindow"
--- 输入框失焦即关闭，不能用 macism 临时窗口
-local FINDER_BUNDLE_ID = "com.apple.finder"
 local KITTY_BUNDLE_ID = "net.kovidgoyal.kitty"
 local FLOATING_INPUT_BUNDLE_IDS = { "com.runningwithcrayons.Alfred", "com.apple.Spotlight" }
 local KITTY_CONTEXT_SCRIPT = hs.configdir .. "/scripts/kitty_im_context.py"
@@ -64,38 +61,14 @@ end
 local activeTask
 local activeDetectTask
 local switchRequest = 0
-local ignoredActivationBundleID
-local ignoredActivationTimer
 
-local function invalidateSwitch()
+local function cancelSwitch()
 	switchRequest = switchRequest + 1
-end
 
-local function clearIgnoredActivation()
-	ignoredActivationBundleID = nil
-	if ignoredActivationTimer then
-		ignoredActivationTimer:stop()
-		ignoredActivationTimer = nil
-	end
-end
-
-local function ignoreNextActivation(bundleID)
-	clearIgnoredActivation()
-	ignoredActivationBundleID = bundleID
-	ignoredActivationTimer = hs.timer.doAfter(1, clearIgnoredActivation)
-end
-
-local function cancelDetect()
 	if activeDetectTask then
 		activeDetectTask:terminate()
 		activeDetectTask = nil
 	end
-end
-
-local function cancelSwitch()
-	invalidateSwitch()
-	clearIgnoredActivation()
-	cancelDetect()
 
 	if activeTask then
 		activeTask:terminate()
@@ -103,16 +76,13 @@ local function cancelSwitch()
 	end
 end
 
-local function runMacism(target, bundleID, request, useTemporaryWindow)
+local function runMacism(target, bundleID, request)
 	if request ~= switchRequest or (bundleID and not isFrontmost(bundleID)) then
 		return
 	end
 
+	-- macism 4 优先在当前应用内切换，传 0 禁止回退到临时窗口。
 	local task
-	local arguments = { target }
-	if not useTemporaryWindow then
-		arguments[#arguments + 1] = "0"
-	end
 	task = hs.task.new(macismPath, function(exitCode, _, stderr)
 		if activeTask == task then
 			activeTask = nil
@@ -126,20 +96,15 @@ local function runMacism(target, bundleID, request, useTemporaryWindow)
 			local detail = stderr and stderr:gsub("%s+$", "") or "unknown error"
 			log.e("macism failed (%s): %s", tostring(exitCode), detail)
 		end
-	end, arguments)
+	end, { target, "0" })
 
 	if not task then
 		log.e("failed to create macism task")
 		return
 	end
 
-	if useTemporaryWindow and target ~= ABC and bundleID then
-		ignoreNextActivation(bundleID)
-	end
-
 	activeTask = task
 	if not task:start() then
-		clearIgnoredActivation()
 		if request == switchRequest then
 			activeTask = nil
 		end
@@ -147,31 +112,23 @@ local function runMacism(target, bundleID, request, useTemporaryWindow)
 	end
 end
 
-local function switchTo(target, bundleID, useTemporaryWindow)
+local function switchTo(target, bundleID)
 	if not target then
 		return
 	end
-	if useTemporaryWindow == nil then
-		useTemporaryWindow = bundleID ~= FINDER_BUNDLE_ID
-	end
 
 	cancelSwitch()
-	local request = switchRequest
-	runMacism(target, bundleID, request, useTemporaryWindow)
+	runMacism(target, bundleID, switchRequest)
 end
 
--- 在光标处显示要切换到的输入法（只有 kitty 能取到光标位置，其他 App 不显示）。
--- 先取位置再切换：macism 切换时会短暂激活临时窗口，焦点会离开 kitty。
 local function switchWithIndicator(target, app)
 	local bundleID = app and app:bundleID()
-	if floatingInputOpen() then
-		switchTo(target, bundleID, false)
-		return
-	end
-
-	local anchor = imIndicator.captureAnchor(app)
-	if anchor then
-		imIndicator.show(anchor, imName(target))
+	-- Alfred 或 Spotlight 接管键盘时，跳过后台 kitty 的光标提示。
+	if bundleID == KITTY_BUNDLE_ID and not floatingInputOpen() then
+		local anchor = imIndicator.captureAnchor(app)
+		if anchor then
+			imIndicator.show(anchor, imName(target))
+		end
 	end
 	switchTo(target, bundleID)
 end
@@ -201,7 +158,7 @@ local function switchForKitty(app)
 		local result = (stdout or ""):match("^%s*(.-)%s*$")
 		local target = (exitCode == 0 and result:sub(1, 6) == "agent:") and PINYIN or fallback
 		if hs.keycodes.currentSourceID() ~= target then
-			runMacism(target, KITTY_BUNDLE_ID, request, true)
+			runMacism(target, KITTY_BUNDLE_ID, request)
 		end
 	end, { KITTY_CONTEXT_SCRIPT, tostring(pid), kittenPath })
 
@@ -235,9 +192,7 @@ local function switchIfNeeded(app)
 	if target then
 		switchTo(target, bundleID)
 	else
-		-- Do not kill macism while its temporary window is refreshing the input context.
-		invalidateSwitch()
-		cancelDetect()
+		cancelSwitch()
 	end
 end
 
@@ -273,14 +228,6 @@ end
 function M.start()
 	watcher = hs.application.watcher.new(function(_, eventType, app)
 		if eventType == hs.application.watcher.activated then
-			local bundleID = app and app:bundleID()
-			if bundleID == MACISM_TEMPORARY_WINDOW_BUNDLE_ID then
-				return
-			end
-			if bundleID and bundleID == ignoredActivationBundleID then
-				clearIgnoredActivation()
-				return
-			end
 			switchIfNeeded(app)
 		end
 	end)
