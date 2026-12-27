@@ -515,7 +515,12 @@ install_if_missing "sql-formatter"
 
 queue_formula_upgrade_if_below "lazygit" "lazygit" "0.68.0"
 queue_formula_upgrade_if_below "yazi" "yazi" "26.9.1"
-queue_formula_upgrade_if_below "difft" "difftastic" "0.72.0"
+# macOS 14 及以下没有 difftastic 0.72.0 的 Homebrew 预编译包，升级时可能卡在 z3 编译
+if macos_version="$(sw_vers -productVersion 2>/dev/null)" && version_is_at_least "$macos_version" "15.0"; then
+  queue_formula_upgrade_if_below "difft" "difftastic" "0.72.0"
+else
+  echo "⚠ macOS ${macos_version:-版本未知}，跳过 difftastic 自动升级"
+fi
 queue_formula_upgrade_if_below "carapace" "carapace" "1.8.6"
 queue_formula_upgrade_if_below "macism" "laishulu/homebrew/macism" "4.0.0"
 queue_formula_upgrade_if_below "nvim" "neovim" "0.13.0"
