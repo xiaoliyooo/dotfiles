@@ -27,7 +27,7 @@ windows = ""
 
 # The shell an exec step runs on each platform. The command string is appended last
 [general.shell]
-darwin = [ "/bin/bash", "-lc" ]
+darwin = [ "/bin/sh", "-c" ]
 linux = [ "/bin/bash", "-lc" ]
 windows = [ 'C:\Windows\System32\cmd.exe', "/c" ]
 
