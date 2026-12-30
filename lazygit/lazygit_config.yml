@@ -7,6 +7,7 @@ keybinding:
 gui:
   sidePanelWidth: 0.2 #左侧面板宽度 (0 - 1.0)
   showFileTree: false
+  separateStagedAndUnstagedFiles: false
   timeFormat: '2006-01-02'
   shortTimeFormat: '2006-01-02'
   commitAuthorShortLength: 8
