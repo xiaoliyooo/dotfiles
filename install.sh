@@ -280,32 +280,12 @@ install_cask_if_missing() {
 }
 
 install_musicfox() {
-  local prefix bin target unlinked=false
-  prefix="$(brew --prefix)" || return 1
-  bin="$prefix/bin/musicfox"
+  local tap="xiaoliyooo/musicfox"
+  local cask="$tap/musicfox"
 
-  # 旧 Formula 和官方 CLI Cask 使用同一个命令，只解除旧版占用的链接
-  for target in "$prefix"/Cellar/go-musicfox/*/bin/musicfox; do
-    if [[ -L "$bin" && "$bin" -ef "$target" ]]; then
-      brew unlink --formula go-musicfox || return 1
-      unlinked=true
-      break
-    fi
-  done
-
-  if install_cask_if_missing "go-musicfox/go-musicfox/go-musicfox" &&
-    { [ -x "$bin" ] || brew link --cask go-musicfox; }; then
-    for target in "$prefix"/Caskroom/go-musicfox/*/musicfox; do
-      [[ -x "$bin" && "$bin" -ef "$target" ]] && return 0
-    done
-  fi
-
-  echo "✗ $bin 未指向 go-musicfox CLI Cask" >&2
-  if [ "$unlinked" = true ]; then
-    echo "正在恢复原来的 Formula 链接..." >&2
-    brew link --formula go-musicfox
-  fi
-  return 1
+  brew tap "$tap" https://github.com/xiaoliyooo/go-musicfox.git || return 1
+  brew trust --cask "$cask" || return 1
+  install_cask_if_missing "$cask"
 }
 
 link_musicfox_config() {
@@ -451,7 +431,7 @@ install_font_if_missing "JetBrainsMonoNL-Bold.ttf"
 install_cask_if_missing "font-fira-code"
 install_cask_if_missing "font-fira-code-nerd-font"
 install_cask_if_missing "hammerspoon"
-install_musicfox
+install_musicfox || exit 1
 install_npm_if_missing "tsc" "typescript"
 install_npm_if_missing "bun"
 install_if_missing "pipx"

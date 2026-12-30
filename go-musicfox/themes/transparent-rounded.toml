@@ -7,6 +7,9 @@
 name = "Transparent Rounded"
 description = "Default palette with transparent surfaces — the terminal background shows through"
 
+[symbols]
+menuSelection = ""
+
 # ── Dark Variant ───────────────────────────────────────────
 [dark]
 primary = "#EA403F"

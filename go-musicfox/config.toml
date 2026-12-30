@@ -63,6 +63,8 @@ showPlaybackStatus = true
 showCover = true
 # 是否显示歌词及已开启的翻译
 showLyrics = true
+# 独立播放页歌词行数，含翻译行。0 自动，建议用奇数
+lyricLines = 21
 # 是否在播放引擎提供 PCM 音频时显示频谱
 showSpectrum = true
 # 是否显示播放进度和时间
@@ -179,6 +181,8 @@ inAppTimeout = 4
 [main.lyric]
 # 是否显示歌词
 show = true
+# 主菜单歌词行数，含当前行。0 沿用默认 5 行，建议用奇数
+lines = 9
 # 是否显示翻译歌词
 showTranslation = true
 # 歌词显示时间的全局偏移量（毫秒），正值表示歌词提前显示
@@ -194,7 +198,9 @@ renderMode = "smooth"
 # 主菜单是否显示封面图，独立播放页由 main.playbackPage.showCover 控制
 show = true
 # 封面图宽度占窗口宽度的比例（取值范围 0.1-0.8，默认 0.1）
-widthRatio = 0.1
+widthRatio = 0.12
+# 主菜单居中时，封面向歌词方向移动的列数
+insetColumns = 0
 # 封面图圆角半径百分比（取值范围 0-100，默认 8 即 8%，0 则关闭，越大越圆）
 cornerRadius = 12
 # 是否启用旋转封面（需要更高的帧率支持平滑效果）
@@ -299,11 +305,15 @@ dynamicMenuRows = true
 maxTitleStartRow = 4
 # 界面所有内容居中（实验性功能，未来版本中可能会大幅改动）
 centerEverything = true
+# 居中列表宽度上限和封面歌词区宽度占终端的比例。短列表按内容居中，0 自动，最大 1
+centerWidthRatio = 0.75
 # 主题颜色
 # 随机
 # primaryColor = "random"
 # 经典网易云音乐红
 primaryColor = "#EA403F"
+# 歌曲列表中当前播放项的文字颜色，留空沿用主题配色
+playingSongColor = "#EA403F"
 # 是否显示底部状态栏（面包屑导航路径 + 时间）
 statusBar = true
 # 无障碍模式：高对比度主题 + 强调样式
@@ -511,6 +521,8 @@ intelligence = [ "P" ]
 clearSongCache = [ "u", "U" ]
 logout = [ "W" ]
 curPlaylist = [ "c", "C" ]
+# 在当前列表中定位播放中的歌曲
+locatePlayingSong = [ "z" ]
 # 手动打开播放页（播放或暂停时可用，不受 idleSeconds 自动进入设置影响）
 openPlaybackPage = [ "ctrl+p" ]
 
