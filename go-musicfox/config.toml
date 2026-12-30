@@ -88,7 +88,7 @@ rippleTrail = false
 # 主菜单是否显示实时频谱，独立播放页由 main.playbackPage.showSpectrum 控制
 enable = false
 # 频谱最大行数（0 表示不限制；会随可用空间自动缩小）
-maxHeight = 8
+maxHeight = 3
 # 频谱渲染样式：bar(柱状图), line(折线图), mirror_bar(镜像柱状图), dot(散点图),
 #   oscilloscope(示波器), vectorscope(向量示波器), spectrogram(滚动频谱图)
 style = "oscilloscope"
@@ -192,7 +192,7 @@ renderMode = "smooth"
 # 封面图显示设置（需要支持Kitty图形协议的终端，如Kitty、WezTerm、Ghostty等）
 [main.lyric.cover]
 # 主菜单是否显示封面图，独立播放页由 main.playbackPage.showCover 控制
-show = false
+show = true
 # 封面图宽度占窗口宽度的比例（取值范围 0.1-0.8，默认 0.1）
 widthRatio = 0.1
 # 封面图圆角半径百分比（取值范围 0-100，默认 8 即 8%，0 则关闭，越大越圆）
