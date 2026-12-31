@@ -10,6 +10,13 @@ description = "Default palette with transparent surfaces — the terminal backgr
 [symbols]
 menuSelection = ""
 
+[symbols.nerd-font]
+# 状态行显示当前状态，播放栏按钮显示点击后执行的操作
+playbackActive = "\uF04B"
+playbackIdle = "\uF04C"
+shuffle = "\U000F049D"
+sequential = "\U000F0411"
+
 # ── Dark Variant ───────────────────────────────────────────
 [dark]
 primary = "#EA403F"
@@ -74,17 +81,16 @@ lyricHighlight = "#E8E8E8"
 
 playbarMode = "BrightMagenta"
 playbarVolume = "BrightBlue"
-playbarPlaying = "BrightYellow"
-playbarPaused = "Yellow"
+playbarPlaying = "#E27C53"
+playbarPaused = "#CEC6BA"
 playbarHeartLiked = "Red"
 playbarHeartUnliked = "White"
 playbarArtist = "#FFFFFF"
 playbarSong = "#EA403F"
-playbarTime = "#EA403F"
+playbarTime = "#AAA398"
 playbarHover = "#EA403F"
 statusBarLogo = "#EA403F"
-playbarProgressStart = "#EA403F"
-playbarProgressEnd = "#0000FF"
+playbarProgressEnd = "#403D39"
 
 visualizerColorStart = "random"
 visualizerColorEnd = "random"
@@ -158,17 +164,16 @@ lyricHighlight = "#E8E8E8"
 
 playbarMode = "BrightMagenta"
 playbarVolume = "BrightBlue"
-playbarPlaying = "BrightYellow"
-playbarPaused = "Yellow"
+playbarPlaying = "#C9512F"
+playbarPaused = "#58534E"
 playbarHeartLiked = "Red"
 playbarHeartUnliked = "White"
 playbarArtist = "#FFFFFF"
 playbarSong = "#EA403F"
-playbarTime = "#EA403F"
+playbarTime = "#6A635C"
 playbarHover = "#EA403F"
 statusBarLogo = "#EA403F"
-playbarProgressStart = "#EA403F"
-playbarProgressEnd = "#0000FF"
+playbarProgressEnd = "#D5D0CB"
 
 visualizerColorStart = "random"
 visualizerColorEnd = "random"

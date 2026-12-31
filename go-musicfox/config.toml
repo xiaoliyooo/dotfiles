@@ -323,8 +323,8 @@ accessibleMode = false
 # 进度条字符样式配置
 [theme.progress]
 # 进度条渲染模式
-# 可选: "smooth"(平滑，默认), "wave"(波浪), "glow"(发光)
-renderMode = "smooth"
+# 可选 "smooth"（默认）、"wave"、"glow"、"line"（细线和圆点，上方显示已播与剩余时间）
+renderMode = "line"
 # 已播放部分的字符覆写；留空时跟随 symbolPreset 字符集
 fullChar = ""
 fullCharWhenFirst = ""
@@ -508,12 +508,13 @@ pageDown = [ "ctrl+d", "pgdown" ]
 playOrToggle = [ "space" ]
 # 空数组表示取消此功能的快捷键
 toggle = [  ]
-previous = [ "[", "【" ]
-next = [ "]", "】" ]
-backwardFiveSec = [ "{" ]
+previous = [ "N" ]
+next = [ "n" ]
 backwardOneSec = [ "x" ]
-forwardFiveSec = [ "}" ]
-forwardTenSec = [ "V" ]
+backwardFiveSec = [ "[", "【" ]
+forwardFiveSec = [ "]", "】" ]
+backwardTenSec = [ "{" ]
+forwardTenSec = [ "}", "V" ]
 downVolume = [ "-", "−", "ー" ]
 upVolume = [ "=", "＝" ]
 switchPlayMode = [ "p" ]
